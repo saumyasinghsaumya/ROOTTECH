@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /features
+Allow: /districts
+Disallow: /dashboard
+Disallow: /irrigation
+Disallow: /crop-care
+Disallow: /crop-health
+Disallow: /my-farm
+Disallow: /assistant
+Disallow: /history
+Disallow: /settings
+Disallow: /onboarding
+Disallow: /api/
+
+Sitemap: https://roottech.agri/sitemap.xml

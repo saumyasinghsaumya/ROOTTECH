@@ -1,0 +1,6 @@
+{
+  "name": "RootTech",
+  "description": "Grow Smarter. Farm Better. AI-powered agricultural intelligence platform for Bihar farmers featuring smart irrigation, crop care calendars, and crop health checkups.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

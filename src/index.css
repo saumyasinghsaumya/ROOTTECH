@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-pine: #1A2E22;
+  --color-olive: #4A5D46;
+  --color-sage: #6F7F67;
+  --color-ivory: #F5F2EA;
+  --color-beige: #EBE6DA;
+  --color-linen: #FAF8F3;
+  --color-ochre: #9A5E3B;
+  --color-ink: #1C241E;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #1C241E;
+    background-color: #F5F2EA;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 32;
+  }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle organic topographic contour lines evoking Bihar's Gangetic plains */
+.topo-contour-bg {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480' viewBox='0 0 640 480' fill='none'%3E%3Cpath d='M-40 120C90 60 210 170 340 130C470 90 560 40 690 95' stroke='%231A2E22' stroke-opacity='0.055' stroke-width='1'/%3E%3Cpath d='M-40 165C110 95 225 215 360 170C495 125 570 80 690 140' stroke='%231A2E22' stroke-opacity='0.05' stroke-width='1'/%3E%3Cpath d='M-40 215C130 140 245 255 385 210C525 165 585 125 690 185' stroke='%231A2E22' stroke-opacity='0.045' stroke-width='1'/%3E%3Cpath d='M-40 270C120 210 265 305 405 260C545 215 600 185 690 245' stroke='%234A5D46' stroke-opacity='0.05' stroke-width='1'/%3E%3Cpath d='M-40 330C140 275 280 355 425 315C560 278 615 245 690 305' stroke='%231A2E22' stroke-opacity='0.04' stroke-width='1'/%3E%3Cpath d='M-40 395C150 350 295 415 445 375C575 340 620 320 690 365' stroke='%239A5E3B' stroke-opacity='0.05' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 640px 480px;
+  background-repeat: repeat;
+}
+
+.editorial-rule {
+  border-color: rgba(26, 46, 34, 0.13);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

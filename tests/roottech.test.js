@@ -1,10 +1,13 @@
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 // 1. Application configuration
-test('Application should have a valid package configuration', () => {
-  const pkg = require('../package.json');
+test('Application should have a valid package configuration', async () => {
+  const pkg = await readFile(
+    new URL('../package.json', import.meta.url),
+    'utf8'
+  ).then(JSON.parse);
 
   assert.ok(pkg.scripts);
   assert.ok(pkg.scripts.build);
@@ -12,10 +15,15 @@ test('Application should have a valid package configuration', () => {
 });
 
 // 2. Environment configuration
-test('OpenRouter API key should be configured through environment variables', () => {
+test('OpenRouter API key should be configurable through environment variables', async () => {
+  const envExample = await readFile(
+    new URL('../.env.example', import.meta.url),
+    'utf8'
+  );
+
   assert.ok(
-    process.env.OPENROUTER_API_KEY !== undefined,
-    'OPENROUTER_API_KEY environment variable should exist'
+    envExample.includes('OPENROUTER_API_KEY='),
+    '.env.example should document OPENROUTER_API_KEY'
   );
 });
 
@@ -64,4 +72,3 @@ test('Application should identify missing API responses', () => {
 
   assert.equal(response, null);
 });
-

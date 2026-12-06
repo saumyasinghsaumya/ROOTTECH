@@ -1,3 +1,6 @@
+
+import { fetchOpenMeteoWeather } from '../services/weatherApi';
+
 import React, {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {
   createDemoDataset,
@@ -299,14 +302,8 @@ export const RootTechProvider: React.FC<{children: React.ReactNode}> = ({childre
 
       setWeatherLoading(true);
       setWeatherError(null);
-      try {
-        const res = await fetch(
-          `/api/weather?lat=${encodeURIComponent(targetLat)}&lon=${encodeURIComponent(targetLon)}&label=${encodeURIComponent(label)}`
-        );
-        if (!res.ok) {
-          throw new Error(`Weather API error (${res.status})`);
-        }
-        const live = (await res.json()) as WeatherData;
+            try {
+        const live = await fetchOpenMeteoWeather(targetLat, targetLon, label);
         await db.put('weatherCache', live, cacheKey);
         setWeather(live);
         return live;
@@ -319,6 +316,7 @@ export const RootTechProvider: React.FC<{children: React.ReactNode}> = ({childre
       } finally {
         setWeatherLoading(false);
       }
+
     },
     [activeFarm, isOnline]
   );
@@ -470,13 +468,14 @@ export const RootTechProvider: React.FC<{children: React.ReactNode}> = ({childre
 
   const setLanguage = useCallback(
     async (lang: LanguageCode) => {
-      const db = await getOfflineDB();
       const updatedPrefs = {...preferences, language: lang};
-      await db.put('kv', updatedPrefs, 'preferences');
       setPreferences(updatedPrefs);
       if (typeof document !== 'undefined') {
         document.documentElement.lang = lang;
       }
+
+      const db = await getOfflineDB();
+      await db.put('kv', updatedPrefs, 'preferences');
       if (farmer) {
         const updatedFarmer = {...farmer, language: lang, updatedAt: new Date().toISOString()};
         await db.put('kv', updatedFarmer, 'farmer');

@@ -444,7 +444,9 @@ Rules:
 2. Never fabricate live sensor readings, government schemes, or unsafe chemical dosages.
 3. Recommend consulting the district Krishi Vigyan Kendra (KVK) for severe disease outbreaks or soil-test dosage adjustments.
 4. Keep responses concise, bulleted for readability on small Android phone screens.
-5. ${languageInstruction(input.language)}`;
+5. Detect the language of the latest user question and reply in that same language, regardless of the app's selected language.
+6. Match the question's script when practical. For code-switched questions, use the dominant language. Do not let older messages in the conversation determine the reply language when the latest question uses a different language.
+7. Use the app's selected language only as a fallback when the latest question is too short or ambiguous to identify: ${languageInstruction(input.language)}`;
 
   const contextBlock = `Registered Context:
 - Farmer: ${input.farmer?.name || 'Guest'} (${input.farmer?.district || 'Bihar'}, ${input.farmer?.block || ''})

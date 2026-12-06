@@ -80,7 +80,7 @@ export async function fetchOpenMeteoWeather(
     timezone: 'Asia/Kolkata',
   });
 
-  const apiUrl = new URL('/v1/forecast', 'https://open-meteo.com');
+  const apiUrl = new URL('/v1/forecast', 'https://api.open-meteo.com');
   apiUrl.search = params.toString();
   const url = apiUrl.toString();
 

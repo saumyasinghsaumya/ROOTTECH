@@ -1,4 +1,4 @@
-import type {WeatherData} from '../../src/types/agri.ts';
+import type { WeatherData } from '../../src/types/agri.ts';
 
 interface CachedWeatherEntry {
   data: WeatherData;
@@ -7,6 +7,46 @@ interface CachedWeatherEntry {
 
 const WEATHER_CACHE = new Map<string, CachedWeatherEntry>();
 const CACHE_TTL_MS = 15 * 60 * 1000;
+
+async function fetchWithRetry(
+  url: string,
+  retries = 3,
+  baseDelayMs = 800,
+  timeoutMs = 10000
+): Promise<Response> {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < retries; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+
+      // Retry only on transient gateway/server errors
+      if ([502, 503, 504].includes(res.status) && attempt < retries - 1) {
+        await new Promise((r) => setTimeout(r, baseDelayMs * (attempt + 1)));
+        continue;
+      }
+
+      return res;
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries - 1) {
+        await new Promise((r) => setTimeout(r, baseDelayMs * (attempt + 1)));
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error('Open-Meteo request failed after retries.');
+}
 
 export async function fetchOpenMeteoWeather(
   lat: number,
@@ -32,7 +72,8 @@ export async function fetchOpenMeteoWeather(
   const params = new URLSearchParams({
     latitude: safeLat.toFixed(4),
     longitude: safeLon.toFixed(4),
-    current: 'temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day',
+    current:
+      'temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day',
     daily:
       'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration',
     past_days: '3',
@@ -40,15 +81,10 @@ export async function fetchOpenMeteoWeather(
     timezone: 'Asia/Kolkata',
   });
 
-  const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  const url = `https://open-meteo.com{params.toString()}`;
 
   try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {Accept: 'application/json'},
-    });
+    const res = await fetchWithRetry(url);
 
     if (!res.ok) {
       throw new Error(`Open-Meteo API responded with status ${res.status}`);
@@ -75,7 +111,10 @@ export async function fetchOpenMeteoWeather(
     };
 
     const times = raw.daily?.time || [];
-    const todayStr = new Date().toISOString().slice(0, 10);
+    // Compute today's YYYY-MM-DD in Asia/Kolkata to match the API timezone
+    const todayStr = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Kolkata',
+    });
 
     let past3DaysRainMm = 0;
     const forecastDaily: WeatherData['daily'] = [];
@@ -91,7 +130,9 @@ export async function fetchOpenMeteoWeather(
           tempMaxC: Number(raw.daily?.temperature_2m_max?.[i] ?? 0),
           tempMinC: Number(raw.daily?.temperature_2m_min?.[i] ?? 0),
           precipitationMm: precip,
-          precipitationProbPct: Number(raw.daily?.precipitation_probability_max?.[i] ?? 0),
+          precipitationProbPct: Number(
+            raw.daily?.precipitation_probability_max?.[i] ?? 0
+          ),
           weatherCode: Number(raw.daily?.weather_code?.[i] ?? 0),
           et0Mm:
             raw.daily?.et0_fao_evapotranspiration?.[i] != null
@@ -113,7 +154,8 @@ export async function fetchOpenMeteoWeather(
     const data: WeatherData = {
       lat: safeLat,
       lon: safeLon,
-      locationLabel: locationLabel || `${safeLat.toFixed(2)}, ${safeLon.toFixed(2)}`,
+      locationLabel:
+        locationLabel || `${safeLat.toFixed(2)}, ${safeLon.toFixed(2)}`,
       current: {
         temperatureC: Number(raw.current?.temperature_2m ?? 0),
         humidityPct: Number(raw.current?.relative_humidity_2m ?? 0),
@@ -137,7 +179,15 @@ export async function fetchOpenMeteoWeather(
     });
 
     return data;
-  } finally {
-    clearTimeout(timeout);
+  } catch (error) {
+    // Serve stale cached data if Open-Meteo is down (e.g., persistent 502)
+    if (cached) {
+      return {
+        ...cached.data,
+        locationLabel: locationLabel || cached.data.locationLabel,
+        fromCache: true,
+      };
+    }
+    throw error;
   }
 }

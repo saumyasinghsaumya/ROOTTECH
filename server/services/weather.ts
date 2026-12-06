@@ -81,7 +81,9 @@ export async function fetchOpenMeteoWeather(
     timezone: 'Asia/Kolkata',
   });
 
-  const url = `https://open-meteo.com{params.toString()}`;
+  const apiUrl = new URL('/v1/forecast', 'https://api.open-meteo.com');
+  apiUrl.search = params.toString();
+  const url = apiUrl.toString();
 
   try {
     const res = await fetchWithRetry(url);
